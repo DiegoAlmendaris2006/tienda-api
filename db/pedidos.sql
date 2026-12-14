@@ -4,7 +4,9 @@ CREATE TABLE IF NOT EXISTS pedidos (
     cliente_id INT NOT NULL REFERENCES clientes(id),
     fecha      TIMESTAMP NOT NULL DEFAULT NOW(),
     estado     VARCHAR(20) NOT NULL DEFAULT 'pendiente',
-    total      NUMERIC(10,2) NOT NULL DEFAULT 0
+    total      NUMERIC(10,2) NOT NULL DEFAULT 0,
+    codigo     UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+    entregado_en TIMESTAMP
 );
 
 -- Detalle: una fila por producto del pedido
@@ -15,4 +17,4 @@ CREATE TABLE IF NOT EXISTS detalle_pedido (
     cantidad        INT NOT NULL CHECK (cantidad > 0),
     precio_unitario NUMERIC(10,2) NOT NULL,
     subtotal        NUMERIC(10,2) NOT NULL
-);
+);

@@ -2,12 +2,24 @@
 const Producto = require('../models/modelerProductos.js');
  
 //Validacion de datos
-const datosValidados = d => d.nombre && Number(d.precio) > 0 && Number(d.stock) >= 0;
+const datosValidados = d => typeof d.nombre === 'string' && d.nombre.trim() !== ''
+    && Number(d.precio) > 0 && Number.isInteger(Number(d.stock)) && Number(d.stock) >= 0
+    && Number.isInteger(Number(d.categoria_id)) && Number(d.categoria_id) > 0;
 // Validacion de id
-const idValid = id => Number(id) > 0;
+const idValid = id => /^\d+$/.test(id) && Number(id) > 0;
+
+//Saca del body solo los campos que usa un producto
+const leerDatos = body => {
+    const { nombre, precio, stock, categoria_id, imagen_url } = body || {};
+    return {
+        nombre: typeof nombre === 'string' ? nombre.trim() : nombre,
+        precio, stock, categoria_id,
+        imagen_url: typeof imagen_url === 'string' && imagen_url.trim() !== '' ? imagen_url.trim() : null
+    };
+};
  
 async function listarProductos(req, res) {
-res.json(await Producto.listarProductos());
+    res.json(await Producto.listarProductos());
 }
  
 async function obtenerProductoPorId(req, res) {
@@ -15,26 +27,37 @@ async function obtenerProductoPorId(req, res) {
     if (!idValid(id)) {
         return res.status(400).json({ error: 'ID inválido' });
     }
-    res.json(await Producto.obtenerProductoPorId(id));
+    const producto = await Producto.obtenerProductoPorId(id);
+    if (!producto) {
+        return res.status(404).json({ error: 'Producto no encontrado' });
+    }
+    res.status(200).json(producto);
 }
  
 async function crearProducto(req, res) {
-    const { nombre, precio, stock } = req.body;
-    if (!datosValidados({ nombre, precio, stock })) {
+    const datos = leerDatos(req.body);
+    if (!datosValidados(datos)) {
         return res.status(400).json({ error: 'Datos inválidos' });
     }
-    res.json(await Producto.crearProducto({ nombre, precio, stock }));
+    if (!(await Producto.categoriaExiste(datos.categoria_id))) {
+        return res.status(400).json({ error: 'La categoría no existe' });
+    }
+    res.status(201).json(await Producto.crearProducto(datos));
 }
+
 async function actualizarProducto(req, res) {
     const id = req.params.id;
-    const { nombre, precio, stock } = req.body;
+    const datos = leerDatos(req.body);
     if (!idValid(id)) {
         return res.status(400).json({ error: 'ID inválido' });
     }
-    if (!datosValidados({ nombre, precio, stock })) {
+    if (!datosValidados(datos)) {
         return res.status(400).json({ error: 'Datos inválidos' });
     }
-    const producto = await Producto.actualizarProducto(id, { nombre, precio, stock });
+    if (!(await Producto.categoriaExiste(datos.categoria_id))) {
+        return res.status(400).json({ error: 'La categoría no existe' });
+    }
+    const producto = await Producto.actualizarProducto(id, datos);
     if (!producto) {
         return res.status(404).json({ error: 'Producto no encontrado' });
     }

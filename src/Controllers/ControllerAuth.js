@@ -46,8 +46,16 @@ async function login(req, res) {
         if (!ok) {
             return res.status(401).json({ error: 'Credenciales incorrectas' });
         }
+        if (!cliente.activo) {
+            return res.status(403).json({ error: 'Cliente desactivado' });
+        }
         const token = generarToken(cliente);
-        res.status(200).json({ mensaje: 'Login correcto', token });
+        //El frontend guarda el nombre y el rol del cliente (nunca el hash)
+        res.status(200).json({
+            mensaje: 'Login correcto',
+            token,
+            cliente: { id: cliente.id, nombre: cliente.nombre, correo: cliente.email, email: cliente.email, rol: cliente.rol }
+        });
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'Error interno del servidor' });
@@ -68,4 +76,4 @@ async function perfil(req, res) {
     }
 }
 
-module.exports = { registro, login, perfil };
+module.exports = { registro, login, perfil };
